@@ -4,3 +4,9 @@ psycopg[binary]==3.3.9
 python-dotenv==1.2.4
 langchain==1.5.2
 langchain-openai==1.1.6
+fastapi==0.165.0
+uvicorn==0.55.0
+SQLAlchemy==2.0.58
+alembic==1.20.1
+pydantic-settings==2.16.3
+black==26.10.1

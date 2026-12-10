@@ -1,6 +1,20 @@
 # Agentic RAG example
 
-Учебный агентский RAG на Python: поиск по своим документам + LLM с вызовом тулов.
+Учебный агентский RAG на FastAPI: поиск по своим документам + LLM с вызовом тулов.
+
+## Архитектура
+
+```
+app/
+  ai/           # LLM, embeddings, prompts, agent + tools
+  api/          # FastAPI роуты
+  db/           # SQLAlchemy models/session
+  repositories/ # доступ к таблице chunks
+  schemas/      # Pydantic-схемы
+  services/     # chat + knowledge
+scripts/        # индексация документов
+alembic/        # миграции
+```
 
 ## Что делает
 
@@ -8,38 +22,45 @@
 2. Строит эмбеддинги через OpenRouter
 3. Кладёт их в Postgres с `pgvector`
 4. Отвечает через LangChain:
-   - обычный RAG-chain (контекст сразу в промпт)
-   - или агент с тулами (`search_base`, `get_weather`)
+   - `POST /ask` — обычный RAG-chain
+   - `POST /agent` — агент с тулами (`search_base`, `get_weather`)
+
+LLM поднимается через универсальный `init_chat_model`: провайдер задаётся
+`CHAT_MODEL_PROVIDER` (у нас `openai` / OpenRouter).
 
 ## Стек
 
-- `openai` + OpenRouter (chat + embeddings)
+- FastAPI + Uvicorn
+- SQLAlchemy + Alembic + `pgvector`
 - `langchain` + `langchain-openai`
-- Postgres 17 + `pgvector` через Docker Compose
 - Open-Meteo для прогноза погоды (без API-ключа)
 
 ## Запуск
 
-1. Скопируй `.env.example` → `.env` и укажи `LLM_API_KEY`
+1. Скопируй `.env.example` → `.env` и укажи `CHAT_MODEL_API_KEY`
 2. Подними базу: `docker compose up -d`
 3. Установи зависимости: `pip install -r requirements.txt`
-4. Проиндексируй документы: `python main.py index`
-5. Режимы:
-   - `python main.py` — обычный RAG через LangChain
-   - `python main.py search` — показать найденные чанки + ответ
-   - `python main.py agent` — агент с тулами
+4. Миграции: `alembic upgrade head`
+5. Проиндексируй документы: `python scripts/index_documents.py`
+6. Запусти API: `uvicorn app.main:app --reload`
 
-Для reasoning-моделей (например Nemotron) держи `LLM_MAX_OUTPUT_TOKENS` повыше
-(в `.env.example` стоит `2048`): иначе токены уходят в reasoning, а текст ответа
-получается пустым (`finish_reason=length`).
+Примеры:
+
+```bash
+curl -X POST http://127.0.0.1:8000/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"Как отменить подписку?"}'
+
+curl -X POST http://127.0.0.1:8000/agent \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"Какая погода в Москве?"}'
+```
 
 ## Тулы агента
 
 - `search_base` — поиск по базе знаний
 - `get_weather` — прогноз погоды для произвольного региона
 
-## Документы
-
-Сейчас в `data/docs/`: отмена подписки, лимиты API, webhooks.
-
-Минимальный end-to-end RAG без UI и без чанкинга: один файл = один вектор.
+Для reasoning-моделей (например Nemotron) держи `LLM_MAX_OUTPUT_TOKENS` повыше
+(в `.env.example` стоит `2048`): иначе токены уходят в reasoning, а текст ответа
+получается пустым (`finish_reason=length`).
