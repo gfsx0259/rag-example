@@ -10,3 +10,4 @@ SQLAlchemy==2.0.58
 alembic==1.20.1
 pydantic-settings==2.16.3
 black==26.10.1
+langchain-text-splitters==1.2.0

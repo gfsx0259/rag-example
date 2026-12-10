@@ -14,6 +14,6 @@ def get_llm() -> BaseChatModel:
         api_key=settings.chat_model_api_key,
         base_url=settings.chat_model_base_url,
         max_tokens=settings.llm_max_output_tokens,
-        timeout=60,
+        timeout=settings.llm_timeout,
         max_retries=0,
     )
